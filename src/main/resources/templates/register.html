@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DineElite — Register</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --gold: #c9a84c;
+            --gold-light: #e8c97a;
+            --dark: #080808;
+            --text: #f0ead6;
+            --muted: rgba(240,234,214,0.45);
+        }
+        html, body { height: 100%; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--dark); min-height: 100vh; overflow-x: hidden; }
+
+        .bg {
+            position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 70% 60% at 15% 15%, rgba(201,168,76,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 70% at 85% 85%, rgba(201,168,76,0.06) 0%, transparent 60%),
+                linear-gradient(160deg, #0a0905 0%, #080808 40%, #0d0b06 100%);
+            z-index: 0;
+        }
+        .bg::after {
+            content: '';
+            position: fixed; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        canvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+        .deco-h {
+            position: fixed; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            opacity: 0; z-index: 2; pointer-events: none;
+            animation: lineAnim 12s ease-in-out infinite;
+        }
+        .deco-h:nth-child(1) { top: 12%; }
+        .deco-h:nth-child(2) { bottom: 12%; animation-delay: 4s; }
+        @keyframes lineAnim {
+            0%,100% { opacity:0; transform:scaleX(0.3); }
+            30%,70%  { opacity:0.18; transform:scaleX(1); }
+        }
+
+        nav {
+            position: relative; z-index: 100;
+            padding: 16px 48px;
+            background: rgba(8,8,8,0.85);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(201,168,76,0.15);
+            display: flex; align-items: center; gap: 32px;
+            animation: navDrop 0.9s cubic-bezier(0.16,1,0.3,1) forwards;
+        }
+        @keyframes navDrop {
+            from { opacity:0; transform:translateY(-100%); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+        .nav-brand {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px; font-weight: 600;
+            color: var(--gold); text-decoration: none;
+            letter-spacing: 0.06em; margin-right: auto;
+        }
+        nav a:not(.nav-brand) {
+            color: var(--muted); text-decoration: none;
+            font-size: 10px; font-weight: 500;
+            letter-spacing: 0.18em; text-transform: uppercase;
+            transition: color 0.3s; padding: 4px 0; position: relative;
+        }
+        nav a:not(.nav-brand)::after {
+            content:''; position:absolute; bottom:0; left:0;
+            width:0; height:1px; background:var(--gold);
+            transition:width 0.3s ease;
+        }
+        nav a:not(.nav-brand):hover { color: var(--gold-light); }
+        nav a:not(.nav-brand):hover::after { width:100%; }
+
+        .center {
+            position: relative; z-index: 10;
+            display: flex; justify-content: center; align-items: center;
+            min-height: calc(100vh - 57px);
+            padding: 40px 20px;
+        }
+
+        .box {
+            width: 100%; max-width: 460px;
+            background: linear-gradient(150deg, rgba(22,19,11,0.97) 0%, rgba(12,11,7,0.99) 100%);
+            border: 1px solid rgba(201,168,76,0.22);
+            border-radius: 4px;
+            padding: 48px 46px 44px;
+            position: relative; overflow: hidden;
+            animation: cardRise 1s cubic-bezier(0.16,1,0.3,1) 0.2s both;
+            box-shadow:
+                0 0 0 1px rgba(201,168,76,0.06),
+                0 24px 64px rgba(0,0,0,0.7),
+                0 0 80px rgba(201,168,76,0.04) inset;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        @keyframes cardRise {
+            from { opacity:0; transform:translateY(50px) scale(0.97); }
+            to   { opacity:1; transform:translateY(0) scale(1); }
+        }
+
+        .box::before { content:''; position:absolute; top:14px; left:14px; width:22px; height:22px; border:1px solid rgba(201,168,76,0.5); border-width:1px 0 0 1px; }
+        .box::after  { content:''; position:absolute; bottom:14px; right:14px; width:22px; height:22px; border:1px solid rgba(201,168,76,0.5); border-width:0 1px 1px 0; }
+        .c-tr::before { content:''; position:absolute; top:14px; right:14px; width:22px; height:22px; border:1px solid rgba(201,168,76,0.5); border-width:1px 1px 0 0; }
+        .c-bl::before { content:''; position:absolute; bottom:14px; left:14px; width:22px; height:22px; border:1px solid rgba(201,168,76,0.5); border-width:0 0 1px 1px; }
+
+        .card-glow {
+            position:absolute; top:-80px; left:50%; transform:translateX(-50%);
+            width:320px; height:200px;
+            background:radial-gradient(ellipse, rgba(201,168,76,0.1) 0%, transparent 70%);
+            pointer-events:none;
+        }
+
+        .card-header { text-align:center; margin-bottom:32px; }
+
+        .icon-wrap {
+            display:inline-flex; align-items:center; justify-content:center;
+            width:58px; height:58px;
+            border:1px solid rgba(201,168,76,0.3); border-radius:50%;
+            margin-bottom:14px;
+            background:radial-gradient(circle, rgba(201,168,76,0.1) 0%, transparent 70%);
+            animation:iconPulse 3.5s ease-in-out infinite;
+        }
+        @keyframes iconPulse {
+            0%,100% { box-shadow:0 0 0 0 rgba(201,168,76,0.2), 0 0 14px rgba(201,168,76,0.15) inset; }
+            50%      { box-shadow:0 0 0 8px rgba(201,168,76,0), 0 0 24px rgba(201,168,76,0.25) inset; }
+        }
+        .icon-wrap span { font-size:26px; }
+
+        h2 {
+            font-family:'Playfair Display', serif;
+            font-size:27px; font-weight:400;
+            color:var(--text); letter-spacing:0.1em; margin-bottom:5px;
+        }
+        h2 em { font-style:normal; color:var(--gold); }
+
+        .tagline {
+            font-size:9px; font-weight:500;
+            letter-spacing:0.28em; text-transform:uppercase; color:var(--muted);
+        }
+
+        .divider { display:flex; align-items:center; gap:10px; margin:0 0 24px; }
+        .divider::before,.divider::after {
+            content:''; flex:1; height:1px;
+            background:linear-gradient(90deg,transparent,rgba(201,168,76,0.25),transparent);
+        }
+        .divider span { color:var(--gold); font-size:10px; opacity:0.6; }
+
+        /* Two column layout for fields */
+        .fields-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 16px;
+        }
+        .field-full { grid-column: 1 / -1; }
+
+        .field { margin-bottom:16px; position:relative; }
+
+        label {
+            display:block; font-size:9px; font-weight:600;
+            letter-spacing:0.22em; text-transform:uppercase;
+            color:rgba(201,168,76,0.75); margin-bottom:7px;
+        }
+
+        .input-wrap { position:relative; }
+        .input-icon {
+            position:absolute; left:12px; top:50%; transform:translateY(-50%);
+            font-size:12px; opacity:0.35; pointer-events:none; transition:opacity 0.3s;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="tel"] {
+            width:100%; padding:11px 14px 11px 36px;
+            background:rgba(201,168,76,0.04);
+            border:1px solid rgba(201,168,76,0.18);
+            border-radius:3px; color:var(--text);
+            font-family:'Montserrat',sans-serif;
+            font-size:12px; font-weight:300; letter-spacing:0.04em;
+            outline:none; transition:all 0.35s ease;
+        }
+        input::placeholder { color:rgba(240,234,214,0.2); font-size:11px; }
+        input:focus {
+            border-color:rgba(201,168,76,0.5);
+            background:rgba(201,168,76,0.07);
+            box-shadow:0 0 0 3px rgba(201,168,76,0.07), inset 0 1px 3px rgba(0,0,0,0.4);
+        }
+        input:focus + .input-icon { opacity: 0.7; }
+
+        /* Password strength bar */
+        .strength-bar {
+            display: flex; gap: 4px; margin-top: 6px;
+        }
+        .strength-seg {
+            flex: 1; height: 3px; border-radius: 2px;
+            background: rgba(255,255,255,0.08); transition: background 0.3s;
+        }
+        .strength-label {
+            font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+            color: var(--muted); margin-top: 4px; text-align: right;
+        }
+
+        #msg {
+            text-align:center; font-size:11px; font-weight:500;
+            letter-spacing:0.06em; min-height:20px; margin-bottom:8px;
+            padding:0 4px; transition:all 0.3s;
+        }
+
+        button {
+            width:100%; padding:14px;
+            background:linear-gradient(135deg,#b8922e 0%,#e8c97a 45%,#c9a84c 55%,#a07828 100%);
+            background-size:200% 100%; background-position:left;
+            border:none; border-radius:3px; color:#0a0805;
+            font-family:'Montserrat',sans-serif;
+            font-size:10px; font-weight:700; letter-spacing:0.3em; text-transform:uppercase;
+            cursor:pointer; transition:all 0.45s ease;
+            position:relative; overflow:hidden; margin-top:4px;
+        }
+        button::before {
+            content:''; position:absolute; top:0; left:-100%;
+            width:100%; height:100%;
+            background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);
+            transition:left 0.55s ease;
+        }
+        button:hover { background-position:right; box-shadow:0 8px 28px rgba(201,168,76,0.35); transform:translateY(-2px); }
+        button:hover::before { left:110%; }
+        button:active { transform:translateY(0); }
+        button.loading { pointer-events:none; opacity:0.8; }
+
+        .btn-content { display:flex; align-items:center; justify-content:center; gap:10px; }
+        .spinner {
+            display:none; width:14px; height:14px;
+            border:2px solid rgba(10,8,5,0.3); border-top-color:#0a0805;
+            border-radius:50%; animation:spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        .login-link {
+            text-align:center; margin-top:22px;
+            font-size:11px; color:var(--muted); letter-spacing:0.05em;
+        }
+        .login-link a {
+            color:var(--gold-light); text-decoration:none; font-weight:500;
+            transition:color 0.3s;
+            border-bottom:1px solid rgba(201,168,76,0.25); padding-bottom:1px;
+        }
+        .login-link a:hover { color:white; border-color:white; }
+
+        .bottom-orn { text-align:center; margin-top:18px; opacity:0.3; font-size:11px; letter-spacing:0.3em; color:var(--gold); }
+
+        .box.error-flash {
+            border-color: rgba(231,76,60,0.6) !important;
+            box-shadow: 0 0 0 4px rgba(231,76,60,0.12), 0 24px 64px rgba(0,0,0,0.7) !important;
+        }
+        .box.success-flash {
+            border-color: rgba(46,204,113,0.6) !important;
+            box-shadow: 0 0 0 4px rgba(46,204,113,0.12), 0 24px 64px rgba(0,0,0,0.7) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg"></div>
+    <div class="deco-h"></div>
+    <div class="deco-h"></div>
+    <canvas id="particleCanvas"></canvas>
+
+    <nav>
+        <a href="/menu" class="nav-brand">👑 &nbsp;DineElite</a>
+        <a href="/register">📝 &nbsp;Register</a>
+        <a href="/login">🔐 &nbsp;Login</a>
+    </nav>
+
+    <div class="center">
+        <div class="box" id="regBox">
+            <div class="c-tr"></div>
+            <div class="c-bl"></div>
+            <div class="card-glow"></div>
+
+            <div class="card-header">
+                <div class="icon-wrap"><span>🍽</span></div>
+                <h2>Create <em>Account</em></h2>
+                <p class="tagline">Join DineElite today</p>
+            </div>
+
+            <div class="divider"><span>✦</span></div>
+
+            <div class="fields-grid">
+
+                <div class="field field-full">
+                    <label>Full Name</label>
+                    <div class="input-wrap">
+                        <input type="text" id="fullName" placeholder="e.g. Ravi Kumar" autocomplete="name"/>
+                        <span class="input-icon">👤</span>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Email</label>
+                    <div class="input-wrap">
+                        <input type="email" id="email" placeholder="ravi@email.com" autocomplete="email"/>
+                        <span class="input-icon">✉</span>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Phone</label>
+                    <div class="input-wrap">
+                        <input type="tel" id="phone" placeholder="9988776655" autocomplete="tel"/>
+                        <span class="input-icon">📱</span>
+                    </div>
+                </div>
+
+                <div class="field field-full">
+                    <label>Address</label>
+                    <div class="input-wrap">
+                        <input type="text" id="address" placeholder="e.g. Koramangala, Bangalore" autocomplete="street-address"/>
+                        <span class="input-icon">📍</span>
+                    </div>
+                </div>
+
+                <div class="field field-full">
+                    <label>Password</label>
+                    <div class="input-wrap">
+                        <input type="password" id="password" placeholder="••••••••"
+                               autocomplete="new-password" oninput="checkStrength(this.value)"/>
+                        <span class="input-icon">🔑</span>
+                    </div>
+                    <div class="strength-bar">
+                        <div class="strength-seg" id="s1"></div>
+                        <div class="strength-seg" id="s2"></div>
+                        <div class="strength-seg" id="s3"></div>
+                        <div class="strength-seg" id="s4"></div>
+                    </div>
+                    <div class="strength-label" id="strengthLabel"></div>
+                </div>
+
+            </div>
+
+            <p id="msg"></p>
+
+            <button onclick="register()" id="regBtn">
+                <div class="btn-content">
+                    <div class="spinner" id="spinner"></div>
+                    <span id="btnText">Create Account &nbsp;→</span>
+                </div>
+            </button>
+
+            <div class="login-link">
+                Already have an account? <a href="/login">Login here</a>
+            </div>
+
+            <div class="bottom-orn">— ✦ —</div>
+        </div>
+    </div>
+
+    <script>
+        /* ── PARTICLES ── */
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resize() { canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+        resize();
+        window.addEventListener('resize',()=>{ resize(); initParticles(); });
+
+        class Particle {
+            constructor() { this.reset(true); }
+            reset(init) {
+                this.x=Math.random()*canvas.width;
+                this.y=init?Math.random()*canvas.height:canvas.height+10;
+                this.size=Math.random()*1.8+0.4;
+                this.speedY=-(Math.random()*0.55+0.18);
+                this.speedX=(Math.random()-0.5)*0.28;
+                this.opacity=0; this.maxOpacity=Math.random()*0.5+0.1;
+                this.life=0; this.maxLife=Math.random()*220+140;
+                if(init) this.life=Math.floor(Math.random()*this.maxLife);
+            }
+            update() {
+                this.life++; this.x+=this.speedX; this.y+=this.speedY;
+                const p=this.life/this.maxLife;
+                if(p<0.25) this.opacity=(p/0.25)*this.maxOpacity;
+                else if(p>0.75) this.opacity=((1-p)/0.25)*this.maxOpacity;
+                else this.opacity=this.maxOpacity;
+                if(this.life>=this.maxLife||this.y<-20) this.reset(false);
+            }
+            draw() {
+                ctx.beginPath(); ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+                ctx.fillStyle=`rgba(201,168,76,${this.opacity})`; ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles=[];
+            const count=Math.min(Math.floor((canvas.width*canvas.height)/18000),55);
+            for(let i=0;i<count;i++) particles.push(new Particle());
+        }
+        function animate() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            particles.forEach(p=>{ p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        initParticles(); animate();
+
+        /* ── PASSWORD STRENGTH ── */
+        function checkStrength(pw) {
+            const segs = [document.getElementById('s1'), document.getElementById('s2'), document.getElementById('s3'), document.getElementById('s4')];
+            const label = document.getElementById('strengthLabel');
+            let score = 0;
+            if(pw.length >= 6) score++;
+            if(pw.length >= 10) score++;
+            if(/[A-Z]/.test(pw) && /[0-9]/.test(pw)) score++;
+            if(/[^A-Za-z0-9]/.test(pw)) score++;
+
+            const colors = ['#e74c3c','#e67e22','#f1c40f','#2ecc71'];
+            const labels = ['','Weak','Fair','Good','Strong'];
+            segs.forEach((s,i) => s.style.background = i < score ? colors[score-1] : 'rgba(255,255,255,0.08)');
+            label.textContent = labels[score] || '';
+            label.style.color = score > 0 ? colors[score-1] : 'var(--muted)';
+        }
+
+        /* ── ERROR SOUND ── */
+        function playErrorSound() {
+            try { new Audio('/sounds/faaa.mp3').play(); } catch(e){}
+        }
+
+        /* ── REGISTER ── */
+        function register() {
+            const data = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                address: document.getElementById('address').value,
+                password: document.getElementById('password').value
+            };
+            const msg = document.getElementById('msg');
+            const btn = document.getElementById('regBtn');
+            const spinner = document.getElementById('spinner');
+            const btnText = document.getElementById('btnText');
+
+            if(!data.fullName || !data.email || !data.phone || !data.password) {
+                msg.style.color = '#e08080';
+                msg.innerText = '✦ Please fill all fields!';
+                playErrorSound();
+                shake();
+                flashBox('error');
+                return;
+            }
+
+            btn.classList.add('loading');
+            spinner.style.display = 'block';
+            btnText.innerText = 'Creating account...';
+            msg.innerText = '';
+
+            fetch('/api/customer/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.text())
+            .then(response => {
+                btn.classList.remove('loading');
+                spinner.style.display = 'none';
+                btnText.innerText = 'Create Account  →';
+                if(response === 'Registration Successful!') {
+                    msg.style.color = '#80e0a0';
+                    msg.innerText = '✦ Account created! Redirecting to login...';
+                    flashBox('success');
+                    setTimeout(() => window.location.href = '/login', 1800);
+                } else {
+                    msg.style.color = '#e08080';
+                    msg.innerText = '✦ ' + response;
+                    playErrorSound();
+                    shake();
+                    flashBox('error');
+                }
+            })
+            .catch(() => {
+                btn.classList.remove('loading');
+                spinner.style.display = 'none';
+                btnText.innerText = 'Create Account  →';
+                msg.style.color = '#e08080';
+                msg.innerText = '✦ Connection error. Try again.';
+                playErrorSound();
+                shake();
+                flashBox('error');
+            });
+        }
+
+        function shake() {
+            const box = document.querySelector('.box');
+            ['-9px','9px','-6px','6px','-3px','3px','0'].forEach((v,i)=>
+                setTimeout(()=>box.style.transform=`translateX(${v})`,i*60)
+            );
+        }
+
+        function flashBox(type) {
+            const box = document.getElementById('regBox');
+            box.classList.remove('error-flash','success-flash');
+            void box.offsetWidth;
+            box.classList.add(type+'-flash');
+            setTimeout(()=>box.classList.remove(type+'-flash'),1200);
+        }
+
+        document.addEventListener('keydown', e => { if(e.key === 'Enter') register(); });
+    </script>
+</body>
+</html>

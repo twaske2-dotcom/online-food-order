@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DineElite — Track Order</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --red: #e74c3c; --red-dark: #c0392b;
+            --gold: #c9a84c; --gold-light: #e8c97a;
+            --dark: #0a0808; --card: rgba(15,10,10,0.88);
+            --text: #f5f0f0; --muted: rgba(245,240,240,0.45);
+            --border: rgba(255,255,255,0.08);
+        }
+        html, body { min-height: 100vh; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--dark); color: var(--text); overflow-x: hidden; }
+
+        .vid-wrap { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+        .vid-wrap video { width: 100%; height: 100%; object-fit: cover; }
+        .overlay { position: fixed; inset: 0; z-index: -1; background: linear-gradient(160deg, rgba(0,0,0,0.78) 0%, rgba(10,4,4,0.82) 50%, rgba(0,0,0,0.75) 100%); }
+
+        .scroll-bar { position: fixed; top: 0; left: 0; z-index: 9999; height: 3px; width: 0%; background: linear-gradient(90deg, #e74c3c, #c9a84c, #e74c3c); background-size: 200% 100%; transition: width 0.1s ease; animation: barShimmer 2s linear infinite; }
+        @keyframes barShimmer { 0%{background-position:0% 0%;} 100%{background-position:200% 0%;} }
+
+        nav {
+            position: sticky; top: 0; z-index: 200;
+            padding: 0 48px; height: 62px;
+            background: rgba(8,4,4,0.88); backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(231,76,60,0.15);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .nav-brand { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 600; color: var(--red); text-decoration: none; letter-spacing: 0.04em; margin-right: auto; }
+        nav a:not(.nav-brand) { color: var(--muted); text-decoration: none; font-size: 10px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; padding: 6px 10px; transition: color 0.3s; }
+        nav a:not(.nav-brand):hover { color: white; }
+        .cart-wrap { position: relative; display: inline-flex; align-items: center; }
+        .cart-badge { position: absolute; top: -2px; right: 2px; background: var(--red); color: white; font-size: 8px; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: none; align-items: center; justify-content: center; }
+        .cart-badge.show { display: flex; }
+
+        .page { padding: 40px 48px 60px; position: relative; z-index: 1; }
+
+        .page-tag { font-size: 9px; font-weight: 600; letter-spacing: 0.35em; text-transform: uppercase; color: var(--red); opacity: 0.85; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        .page-tag::before { content:''; width:20px; height:1px; background:var(--red); opacity:0.6; }
+        .page-header h1 { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 600; color: var(--text); letter-spacing: 0.04em; text-shadow: 0 2px 16px rgba(0,0,0,0.6); margin-bottom: 32px; }
+        .page-header h1 em { font-style: italic; color: var(--red); }
+
+        .glass { background: var(--card); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; position: relative; margin-bottom: 20px; }
+        .glass::before { content:''; position:absolute; top:10px; left:10px; width:18px; height:18px; border:1px solid rgba(231,76,60,0.3); border-width:1px 0 0 1px; pointer-events:none; }
+        .glass::after  { content:''; position:absolute; bottom:10px; right:10px; width:18px; height:18px; border:1px solid rgba(231,76,60,0.3); border-width:0 1px 1px 0; pointer-events:none; }
+
+        .card-head { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .card-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
+        .card-title em { font-style: italic; color: var(--red); }
+
+        /* Search */
+        .search-section { padding: 24px; }
+        .search-row { display: flex; gap: 12px; }
+        .search-input {
+            flex: 1; padding: 12px 16px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 3px; color: var(--text);
+            font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 300;
+            outline: none; transition: all 0.3s;
+        }
+        .search-input::placeholder { color: rgba(255,255,255,0.2); }
+        .search-input:focus { border-color: rgba(231,76,60,0.4); background: rgba(231,76,60,0.06); }
+        .search-btn {
+            padding: 12px 24px;
+            background: var(--red); border: none; border-radius: 3px; color: white;
+            font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 700;
+            letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: all 0.3s;
+        }
+        .search-btn:hover { background: var(--red-dark); transform: translateY(-1px); }
+
+        /* Info Row */
+        .info-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; padding: 20px 24px; }
+        .info-card { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 3px; padding: 14px 16px; }
+        .info-label { font-size: 9px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+        .info-val { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 600; color: var(--text); }
+        .info-val.red { color: var(--red); }
+        .info-val.gold { color: var(--gold); }
+        .info-val.green { color: #2ecc71; }
+        .info-val.purple { color: #9b59b6; }
+
+        /* Timeline */
+        .timeline-section { padding: 24px; }
+        .tl-track { display: flex; align-items: flex-start; }
+        .tl-step { flex: 1; display: flex; flex-direction: column; align-items: center; }
+        .tl-dot {
+            width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; margin-bottom: 10px; position: relative; z-index: 2;
+            transition: all 0.4s;
+        }
+        .tl-dot.done { background: rgba(46,204,113,0.2); border: 2px solid #2ecc71; }
+        .tl-dot.active { background: rgba(231,76,60,0.2); border: 2px solid var(--red); box-shadow: 0 0 16px rgba(231,76,60,0.4); animation: dotPulse 1.5s ease-in-out infinite; }
+        .tl-dot.pending { background: rgba(255,255,255,0.04); border: 2px solid rgba(255,255,255,0.12); }
+        @keyframes dotPulse { 0%,100%{box-shadow:0 0 8px rgba(231,76,60,0.3);} 50%{box-shadow:0 0 20px rgba(231,76,60,0.6);} }
+        .tl-label { font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
+        .tl-label.done { color: #2ecc71; }
+        .tl-label.active { color: var(--red); }
+        .tl-label.pending { color: rgba(245,240,240,0.25); }
+        .tl-connector { flex: 1; height: 2px; margin-top: 19px; background: rgba(255,255,255,0.08); position: relative; overflow: hidden; }
+        .tl-connector.done { background: #2ecc71; }
+        .tl-connector.progress::after { content:''; position:absolute; left:0; top:0; height:100%; width:50%; background: linear-gradient(90deg,#2ecc71,var(--red)); animation: progressMove 2s ease-in-out infinite; }
+        @keyframes progressMove { 0%{left:-50%;} 100%{left:100%;} }
+
+        /* Map */
+        .map-section { padding: 0 24px 24px; }
+        .map-area {
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+            border-radius: 4px; height: 180px;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; overflow: hidden;
+        }
+        .map-grid {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .map-road-h { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(255,255,255,0.06); }
+        .map-road-v { position: absolute; top: 0; bottom: 0; left: 33%; width: 2px; background: rgba(255,255,255,0.06); }
+        .map-road-v2 { position: absolute; top: 0; bottom: 0; right: 25%; width: 2px; background: rgba(255,255,255,0.06); }
+        .map-route-line { position: absolute; left: 18%; top: 48%; width: 58%; height: 3px; background: linear-gradient(90deg, #2ecc71, var(--red)); border-radius: 2px; }
+        .map-start { position: absolute; left: 15%; top: 38%; font-size: 22px; filter: drop-shadow(0 0 8px rgba(46,204,113,0.6)); }
+        .map-rider { position: absolute; top: 36%; font-size: 24px; animation: riderAnim 5s ease-in-out infinite alternate; filter: drop-shadow(0 0 8px rgba(231,76,60,0.6)); }
+        @keyframes riderAnim { from{left:28%;} to{left:60%;} }
+        .map-dest { position: absolute; right: 18%; top: 32%; font-size: 24px; filter: drop-shadow(0 0 8px rgba(201,168,76,0.6)); }
+        .map-badge { position: absolute; bottom: 10px; right: 14px; background: rgba(0,0,0,0.7); border: 1px solid rgba(231,76,60,0.3); border-radius: 20px; padding: 4px 12px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); }
+
+        /* Rider */
+        .rider-section { padding: 0 24px 24px; }
+        .rider-card {
+            display: flex; align-items: center; gap: 16px;
+            background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            border-radius: 4px; padding: 16px 20px;
+        }
+        .rider-avatar { width: 48px; height: 48px; border-radius: 50%; background: rgba(231,76,60,0.15); border: 2px solid rgba(231,76,60,0.35); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+        .rider-info { flex: 1; }
+        .rider-name { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+        .rider-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; }
+        .rider-right { text-align: right; }
+        .rider-rating { font-size: 16px; font-weight: 600; color: var(--gold); margin-bottom: 4px; }
+        .rider-distance { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; }
+
+        /* ETA countdown */
+        .eta-section { padding: 0 24px 24px; }
+        .eta-card {
+            background: rgba(231,76,60,0.08); border: 1px solid rgba(231,76,60,0.2);
+            border-radius: 4px; padding: 18px 24px;
+            display: flex; align-items: center; gap: 20px;
+        }
+        .eta-icon { font-size: 32px; flex-shrink: 0; }
+        .eta-info { flex: 1; }
+        .eta-label { font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+        .eta-time { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 600; color: var(--red); letter-spacing: 0.05em; }
+        .eta-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-top: 2px; }
+
+        /* Empty state */
+        .empty-track { padding: 60px 24px; text-align: center; }
+        .empty-track .ei { font-size: 48px; margin-bottom: 16px; opacity: 0.3; display: block; }
+        .empty-track p { font-size: 13px; color: var(--muted); letter-spacing: 0.05em; }
+
+        .toast { position: fixed; bottom: 28px; right: 28px; z-index: 999; background: rgba(10,6,6,0.95); backdrop-filter: blur(14px); border: 1px solid rgba(231,76,60,0.3); border-radius: 4px; padding: 13px 18px; display: flex; align-items: center; gap: 10px; transform: translateY(80px); opacity: 0; transition: all 0.4s cubic-bezier(0.16,1,0.3,1); max-width: 280px; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-msg { font-size: 12px; font-weight: 500; color: var(--text); }
+
+        @media(max-width:768px) {
+            .page { padding: 24px 20px 40px; }
+            nav { padding: 0 20px; }
+            .info-row { grid-template-columns: repeat(2,1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="vid-wrap">
+        <video autoplay muted loop playsinline>
+            <source th:src="@{/videos/bg-video.mp4}" type="video/mp4">
+        </video>
+    </div>
+    <div class="overlay"></div>
+    <div class="scroll-bar" id="scrollBar"></div>
+
+    <div class="toast" id="toast"><span id="toastIcon">✦</span><div class="toast-msg" id="toastMsg"></div></div>
+
+    <nav>
+        <a href="/menu" class="nav-brand">👑 DineElite</a>
+        <a href="/menu">🍽 Menu</a>
+        <a href="/cart" class="cart-wrap">🛒 Cart<span class="cart-badge" id="cartBadge">0</span></a>
+        <a href="/orders">📦 Orders</a>
+        <a href="/track">🛵 Track</a>
+        <a href="/offers">🎁 Offers</a>
+        <a href="/register">📝 Register</a>
+        <a href="/login">🔐 Login</a>
+    </nav>
+
+    <div class="page">
+        <div class="page-header">
+            <div class="page-tag">DineElite &nbsp;·&nbsp; Live Tracking</div>
+            <h1>Track Your <em>Order</em></h1>
+        </div>
+
+        <!-- SEARCH -->
+        <div class="glass">
+            <div class="card-head">
+                <div class="card-title">Enter <em>Order ID</em></div>
+            </div>
+            <div class="search-section">
+                <div class="search-row">
+                    <input type="number" class="search-input" id="orderIdInput" placeholder="e.g. 12"/>
+                    <button class="search-btn" onclick="trackOrder()">Track Order →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULT -->
+        <div id="trackResult"></div>
+    </div>
+
+    <script>
+        window.addEventListener('scroll', function() {
+            const pct = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+            document.getElementById('scrollBar').style.width = pct + '%';
+        });
+
+        function updateBadge() {
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const total = cart.reduce((s,i) => s+(i.qty||1), 0);
+            const badge = document.getElementById('cartBadge');
+            if(total > 0){ badge.textContent = total > 99 ? '99+' : total; badge.classList.add('show'); }
+            else badge.classList.remove('show');
+        }
+
+        let toastTimer;
+        function showToast(msg, icon) {
+            document.getElementById('toastIcon').textContent = icon || '✦';
+            document.getElementById('toastMsg').textContent = msg;
+            const t = document.getElementById('toast');
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        const STATUS_STEPS = ['Placed','Preparing','OutForDelivery','Delivered'];
+        const STATUS_ICONS = { Placed:'🕐', Preparing:'👨‍🍳', OutForDelivery:'🛵', Delivered:'✅', Cancelled:'❌' };
+        const STATUS_LABELS = { Placed:'Placed', Preparing:'Preparing', OutForDelivery:'On the Way', Delivered:'Delivered', Cancelled:'Cancelled' };
+        const STATUS_COLORS = { Placed:'gold', Preparing:'purple', OutForDelivery:'red', Delivered:'green', Cancelled:'red' };
+
+        const RIDERS = [
+            { name:'Rahul Kumar', rating:'4.8', distance:'2.4 km away', emoji:'👨' },
+            { name:'Priya Sharma', rating:'4.9', distance:'1.8 km away', emoji:'👩' },
+            { name:'Arjun Verma', rating:'4.7', distance:'3.1 km away', emoji:'🧑' },
+            { name:'Sneha Patel', rating:'5.0', distance:'0.9 km away', emoji:'👩‍🦱' }
+        ];
+
+        let etaInterval = null;
+
+        function trackOrder() {
+            const id = document.getElementById('orderIdInput').value.trim();
+            if(!id) { showToast('Please enter an Order ID', '⚠️'); return; }
+
+            const resultDiv = document.getElementById('trackResult');
+            resultDiv.innerHTML = '<div class="glass"><div class="empty-track"><span class="ei">⏳</span><p>Loading order details...</p></div></div>';
+
+            fetch('/api/orders/' + id)
+                .then(res => {
+                    if(!res.ok) throw new Error('not found');
+                    return res.json();
+                })
+                .then(order => renderTrack(order))
+                .catch(() => {
+                    resultDiv.innerHTML = '<div class="glass"><div class="empty-track"><span class="ei">🔍</span><p>Order #' + id + ' not found. Please check your Order ID.</p></div></div>';
+                });
+        }
+
+        function renderTrack(order) {
+            const statusKey = (order.status || 'Placed').replace(/\s/g,'');
+            const statusLabel = STATUS_LABELS[statusKey] || order.status;
+            const statusColor = STATUS_COLORS[statusKey] || 'gold';
+            const currentIdx = STATUS_STEPS.indexOf(statusKey);
+            const rider = RIDERS[order.orderId % RIDERS.length];
+            const etaMin = statusKey === 'Delivered' ? 0 : statusKey === 'OutForDelivery' ? 8 + (order.orderId % 12) : 20 + (order.orderId % 15);
+
+            let tlHTML = '<div class="tl-track">';
+            STATUS_STEPS.forEach((step, i) => {
+                const done = i < currentIdx;
+                const active = i === currentIdx;
+                const cls = done ? 'done' : active ? 'active' : 'pending';
+                tlHTML += '<div class="tl-step"><div class="tl-dot ' + cls + '">' + (done ? '✓' : STATUS_ICONS[step]) + '</div><div class="tl-label ' + cls + '">' + STATUS_LABELS[step] + '</div></div>';
+                if(i < STATUS_STEPS.length-1) {
+                    const connCls = done ? 'done' : active ? 'progress' : '';
+                    tlHTML += '<div class="tl-connector ' + connCls + '"></div>';
+                }
+            });
+            tlHTML += '</div>';
+
+            const isCancelled = statusKey === 'Cancelled';
+            const isDelivered = statusKey === 'Delivered';
+
+            document.getElementById('trackResult').innerHTML =
+                '<div class="glass">' +
+                    '<div class="card-head"><div class="card-title">Order <em>#' + order.orderId + '</em></div><span style="font-size:10px;color:var(--muted);">Live Status</span></div>' +
+                    '<div class="info-row">' +
+                        '<div class="info-card"><div class="info-label">Order ID</div><div class="info-val red">#' + order.orderId + '</div></div>' +
+                        '<div class="info-card"><div class="info-label">Status</div><div class="info-val ' + statusColor + '">' + statusLabel + '</div></div>' +
+                        '<div class="info-card"><div class="info-label">Amount</div><div class="info-val">Rs. ' + order.totalAmount + '</div></div>' +
+                        '<div class="info-card"><div class="info-label">Payment</div><div class="info-val" style="font-size:13px;">' + (order.paymentMethod || 'Cash').toUpperCase() + '</div></div>' +
+                    '</div>' +
+                '</div>' +
+
+                (!isCancelled ? '<div class="glass"><div class="card-head"><div class="card-title">Delivery <em>Timeline</em></div></div><div class="timeline-section">' + tlHTML + '</div></div>' : '') +
+
+                (!isCancelled && !isDelivered ?
+                    '<div class="glass"><div class="card-head"><div class="card-title">Live <em>Map</em></div></div>' +
+                    '<div class="map-section"><div class="map-area">' +
+                        '<div class="map-grid"></div>' +
+                        '<div class="map-road-h"></div>' +
+                        '<div class="map-road-v"></div>' +
+                        '<div class="map-road-v2"></div>' +
+                        '<div class="map-route-line"></div>' +
+                        '<div class="map-start">🍽</div>' +
+                        '<div class="map-rider">🛵</div>' +
+                        '<div class="map-dest">📍</div>' +
+                        '<div class="map-badge">Live Tracking</div>' +
+                    '</div></div></div>' : '') +
+
+                (!isCancelled && !isDelivered ?
+                    '<div class="glass"><div class="card-head"><div class="card-title">Your <em>Rider</em></div></div>' +
+                    '<div class="rider-section"><div class="rider-card">' +
+                        '<div class="rider-avatar">' + rider.emoji + '</div>' +
+                        '<div class="rider-info"><div class="rider-name">' + rider.name + '</div><div class="rider-sub">' + rider.distance + '</div></div>' +
+                        '<div class="rider-right"><div class="rider-rating">★ ' + rider.rating + '</div><div class="rider-distance">Delivery Partner</div></div>' +
+                    '</div></div></div>' : '') +
+
+                (!isCancelled && !isDelivered ?
+                    '<div class="glass"><div class="eta-section" style="padding:24px;">' +
+                    '<div class="eta-card">' +
+                        '<div class="eta-icon">⏱</div>' +
+                        '<div class="eta-info">' +
+                            '<div class="eta-label">Estimated Arrival</div>' +
+                            '<div class="eta-time" id="etaDisplay">' + etaMin + ' min</div>' +
+                            '<div class="eta-sub">📍 ' + (order.deliveryAddress || 'Your location') + '</div>' +
+                        '</div>' +
+                    '</div></div></div>' : '') +
+
+                (isDelivered ?
+                    '<div class="glass"><div style="padding:28px;text-align:center;">' +
+                        '<div style="font-size:48px;margin-bottom:12px;">✅</div>' +
+                        '<div style="font-family:Playfair Display,serif;font-size:22px;font-weight:600;color:#2ecc71;margin-bottom:8px;">Order Delivered!</div>' +
+                        '<div style="font-size:12px;color:var(--muted);letter-spacing:0.06em;">Thank you for ordering with DineElite 👑</div>' +
+                    '</div></div>' : '') +
+
+                (isCancelled ?
+                    '<div class="glass"><div style="padding:28px;text-align:center;">' +
+                        '<div style="font-size:48px;margin-bottom:12px;">❌</div>' +
+                        '<div style="font-family:Playfair Display,serif;font-size:22px;font-weight:600;color:var(--red);margin-bottom:8px;">Order Cancelled</div>' +
+                        '<div style="font-size:12px;color:var(--muted);letter-spacing:0.06em;">This order has been cancelled.</div>' +
+                    '</div></div>' : '');
+
+            if(!isCancelled && !isDelivered) {
+                if(etaInterval) clearInterval(etaInterval);
+                let eta = etaMin;
+                etaInterval = setInterval(function() {
+                    if(eta > 1) { eta--; const el = document.getElementById('etaDisplay'); if(el) el.textContent = eta + ' min'; }
+                    else clearInterval(etaInterval);
+                }, 30000);
+            }
+
+            showToast('Order #' + order.orderId + ' found!', '✅');
+        }
+
+        document.addEventListener('keydown', e => { if(e.key === 'Enter') trackOrder(); });
+        updateBadge();
+    </script>
+</body>
+</html>

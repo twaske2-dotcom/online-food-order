@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DineElite — Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --red: #e74c3c; --red-dark: #c0392b;
+            --gold: #c9a84c; --gold-light: #e8c97a;
+            --dark: #0a0808; --card: rgba(15,10,10,0.92);
+            --text: #f5f0f0; --muted: rgba(245,240,240,0.45);
+            --border: rgba(255,255,255,0.08);
+        }
+        html, body { min-height: 100vh; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--dark); color: var(--text); overflow-x: hidden; }
+
+        .vid-wrap { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+        .vid-wrap video { width: 100%; height: 100%; object-fit: cover; }
+        .overlay { position: fixed; inset: 0; z-index: -1; background: linear-gradient(160deg, rgba(0,0,0,0.82) 0%, rgba(10,4,4,0.88) 50%, rgba(0,0,0,0.80) 100%); }
+
+        /* PASSWORD GATE */
+        .gate {
+            position: fixed; inset: 0; z-index: 500;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.92); backdrop-filter: blur(20px);
+        }
+        .gate-box {
+            background: linear-gradient(150deg, rgba(22,19,11,0.98), rgba(12,11,7,0.99));
+            border: 1px solid rgba(201,168,76,0.25);
+            border-radius: 4px; padding: 48px 44px;
+            width: 100%; max-width: 400px; text-align: center;
+            position: relative;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.8);
+        }
+        .gate-box::before { content:''; position:absolute; top:12px; left:12px; width:20px; height:20px; border:1px solid rgba(201,168,76,0.4); border-width:1px 0 0 1px; }
+        .gate-box::after  { content:''; position:absolute; bottom:12px; right:12px; width:20px; height:20px; border:1px solid rgba(201,168,76,0.4); border-width:0 1px 1px 0; }
+
+        .gate-icon { font-size: 36px; margin-bottom: 14px; display: block; }
+        .gate-title { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 600; color: var(--gold); margin-bottom: 6px; letter-spacing: 0.06em; }
+        .gate-sub { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
+
+        .gate-input {
+            width: 100%; padding: 13px 16px;
+            background: rgba(201,168,76,0.04);
+            border: 1px solid rgba(201,168,76,0.2);
+            border-radius: 3px; color: var(--text);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 14px; letter-spacing: 0.1em;
+            outline: none; transition: all 0.3s;
+            text-align: center; margin-bottom: 14px;
+        }
+        .gate-input:focus { border-color: rgba(201,168,76,0.5); background: rgba(201,168,76,0.08); }
+
+        .gate-btn {
+            width: 100%; padding: 13px;
+            background: linear-gradient(135deg, #b8922e, #e8c97a, #c9a84c);
+            border: none; border-radius: 3px; color: #0a0805;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 10px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .gate-btn:hover { box-shadow: 0 6px 20px rgba(201,168,76,0.3); transform: translateY(-1px); }
+
+        .gate-error { color: #e08080; font-size: 11px; margin-top: 12px; letter-spacing: 0.06em; min-height: 16px; }
+        .gate-back { color: var(--muted); font-size: 10px; margin-top: 16px; letter-spacing: 0.1em; }
+        .gate-back a { color: var(--gold-light); text-decoration: none; }
+
+        /* NAV */
+        nav {
+            position: sticky; top: 0; z-index: 200;
+            padding: 0 48px; height: 62px;
+            background: rgba(8,4,4,0.88); backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(201,168,76,0.15);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .nav-brand { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 600; color: var(--gold); text-decoration: none; letter-spacing: 0.04em; margin-right: auto; }
+        nav a:not(.nav-brand) { color: var(--muted); text-decoration: none; font-size: 10px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; padding: 6px 10px; transition: color 0.3s; }
+        nav a:not(.nav-brand):hover { color: white; }
+
+        /* PAGE */
+        .page { padding: 40px 48px 60px; }
+
+        .page-tag { font-size: 9px; font-weight: 600; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); opacity: 0.85; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        .page-tag::before { content:''; width:20px; height:1px; background:var(--gold); opacity:0.6; }
+
+        .page-header h1 { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 600; color: var(--text); letter-spacing: 0.04em; text-shadow: 0 2px 16px rgba(0,0,0,0.6); margin-bottom: 32px; }
+        .page-header h1 em { font-style: italic; color: var(--gold); }
+
+        .layout { display: grid; grid-template-columns: 420px 1fr; gap: 28px; align-items: start; }
+
+        .glass { background: var(--card); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; position: relative; }
+        .glass::before { content:''; position:absolute; top:10px; left:10px; width:18px; height:18px; border:1px solid rgba(201,168,76,0.25); border-width:1px 0 0 1px; pointer-events:none; }
+        .glass::after  { content:''; position:absolute; bottom:10px; right:10px; width:18px; height:18px; border:1px solid rgba(201,168,76,0.25); border-width:0 1px 1px 0; pointer-events:none; }
+
+        .card-head { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .card-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
+        .card-title em { font-style: italic; color: var(--gold); }
+
+        .form-body { padding: 20px 24px; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 9px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(201,168,76,0.7); margin-bottom: 7px; }
+
+        .form-group input, .form-group select {
+            width: 100%; padding: 11px 14px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 3px; color: var(--text);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 12px; font-weight: 300;
+            outline: none; transition: all 0.3s;
+        }
+        .form-group select option { background: #1a1008; color: var(--text); }
+        .form-group input::placeholder { color: rgba(255,255,255,0.2); }
+        .form-group input:focus, .form-group select:focus { border-color: rgba(201,168,76,0.4); background: rgba(201,168,76,0.06); box-shadow: 0 0 0 3px rgba(201,168,76,0.07); }
+
+        .hint { font-size: 9px; color: var(--muted); letter-spacing: 0.06em; margin-top: 5px; }
+
+        .img-preview-wrap { margin-bottom: 16px; display: none; }
+        .img-preview-wrap p { font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 8px; }
+        .img-prev { width: 70px; height: 70px; object-fit: cover; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); }
+
+        .add-btn {
+            width: 100%; padding: 13px;
+            background: linear-gradient(135deg, #b8922e, #e8c97a, #c9a84c);
+            border: none; border-radius: 3px; color: #0a0805;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 10px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+            cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden;
+        }
+        .add-btn:hover { box-shadow: 0 6px 20px rgba(201,168,76,0.3); transform: translateY(-1px); }
+        .add-btn:active { transform: translateY(0); }
+
+        #msg { font-size: 12px; font-weight: 500; letter-spacing: 0.06em; margin-top: 12px; min-height: 18px; text-align: center; }
+        .msg-ok { color: #2ecc71; }
+        .msg-err { color: #e08080; }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { padding: 14px 16px; text-align: left; font-size: 9px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(201,168,76,0.7); border-bottom: 1px solid var(--border); white-space: nowrap; }
+        tbody td { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text); vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: rgba(255,255,255,0.03); }
+
+        .td-img { width: 52px; height: 52px; object-fit: cover; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08); }
+        .item-name { font-family: 'Playfair Display', serif; font-size: 14px; font-weight: 600; }
+        .cat-badge { padding: 3px 10px; border-radius: 20px; font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(201,168,76,0.12); color: var(--gold-light); border: 1px solid rgba(201,168,76,0.2); }
+        .price-val { font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 600; color: var(--gold); }
+
+        .del-btn { padding: 7px 14px; background: rgba(231,76,60,0.1); border: 1px solid rgba(231,76,60,0.3); border-radius: 3px; color: var(--red); font-family: 'Montserrat', sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: all 0.25s; }
+        .del-btn:hover { background: rgba(231,76,60,0.2); border-color: var(--red); }
+
+        .stats-row { display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+        .stat-card { flex: 1; min-width: 140px; background: var(--card); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 4px; padding: 18px 20px; position: relative; overflow: hidden; }
+        .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--gold),transparent); }
+        .stat-label { font-size: 9px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+        .stat-value { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 600; color: var(--gold); }
+        .stat-icon { position: absolute; top: 14px; right: 16px; font-size: 20px; opacity: 0.2; }
+
+        .toast { position: fixed; bottom: 28px; right: 28px; z-index: 999; background: rgba(10,6,6,0.95); backdrop-filter: blur(14px); border: 1px solid rgba(201,168,76,0.3); border-radius: 4px; padding: 13px 18px; display: flex; align-items: center; gap: 10px; transform: translateY(80px); opacity: 0; transition: all 0.4s cubic-bezier(0.16,1,0.3,1); box-shadow: 0 8px 28px rgba(0,0,0,0.5); max-width: 280px; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-msg { font-size: 12px; font-weight: 500; color: var(--text); letter-spacing: 0.04em; }
+
+        @media(max-width:900px) {
+            .layout { grid-template-columns: 1fr; }
+            .page { padding: 24px 20px 40px; }
+            nav { padding: 0 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="vid-wrap">
+        <video autoplay muted loop playsinline>
+            <source th:src="@{/videos/bg-video.mp4}" type="video/mp4">
+        </video>
+    </div>
+    <div class="overlay"></div>
+
+    <!-- PASSWORD GATE -->
+    <div class="gate" id="gate">
+        <div class="gate-box">
+            <span class="gate-icon">👑</span>
+            <div class="gate-title">Admin Access</div>
+            <div class="gate-sub">Restricted Area — Authorized Only</div>
+            <input type="password" class="gate-input" id="gatePassword"
+                   placeholder="Enter admin password"
+                   onkeydown="if(event.key==='Enter') checkAccess()"/>
+            <button class="gate-btn" onclick="checkAccess()">Verify Access →</button>
+            <div class="gate-error" id="gateError"></div>
+            <div class="gate-back">Not an admin? <a href="/menu">Go to Menu</a></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span id="toastIcon">✦</span>
+        <div class="toast-msg" id="toastMsg"></div>
+    </div>
+
+    <nav>
+        <a href="/menu" class="nav-brand">👑 DineElite</a>
+        <a href="/menu">🍽 Menu</a>
+        <a href="/cart">🛒 Cart</a>
+        <a href="/orders">📦 Orders</a>
+        <a href="/admin">⚙️ Admin</a>
+        <a href="/register">📝 Register</a>
+        <a href="/login">🔐 Login</a>
+    </nav>
+
+    <div class="page" id="adminPage" style="display:none;">
+
+        <div class="page-header">
+            <div class="page-tag">DineElite &nbsp;·&nbsp; Admin Panel</div>
+            <h1>Admin <em>Panel</em></h1>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">Total Items</div>
+                <div class="stat-value" id="statItems">0</div>
+                <div class="stat-icon">🍽</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Categories</div>
+                <div class="stat-value" id="statCats">0</div>
+                <div class="stat-icon">📂</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Price</div>
+                <div class="stat-value" id="statAvg">Rs. 0</div>
+                <div class="stat-icon">💰</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Logged In As</div>
+                <div class="stat-value" style="font-size:14px;" id="statUser">Admin</div>
+                <div class="stat-icon">👤</div>
+            </div>
+        </div>
+
+        <div class="layout">
+
+            <div class="glass">
+                <div class="card-head">
+                    <div class="card-title">Add Menu <em>Item</em></div>
+                </div>
+                <div class="form-body">
+                    <div class="form-group">
+                        <label>Item Name</label>
+                        <input type="text" id="itemName" placeholder="e.g. Paneer Butter Masala"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" id="description" placeholder="e.g. Rich creamy dish"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Price (Rs.)</label>
+                        <input type="number" id="price" placeholder="e.g. 220"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="category">
+                            <option>Main Course</option>
+                            <option>Starter</option>
+                            <option>Bread</option>
+                            <option>Dessert</option>
+                            <option>Drinks</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Image Path</label>
+                        <input type="text" id="imageUrl"
+                               placeholder="e.g. /images/food/paneer.jpg"
+                               oninput="previewImg(this.value)"/>
+                        <div class="hint">Place image in static/images/food/ folder</div>
+                    </div>
+                    <div class="img-preview-wrap" id="previewBox">
+                        <p>Preview</p>
+                        <img id="imgPreview" class="img-prev" src="" alt="preview"/>
+                    </div>
+                    <button class="add-btn" onclick="addItem()">+ Add Item</button>
+                    <div id="msg"></div>
+                </div>
+            </div>
+
+            <div class="glass">
+                <div class="card-head">
+                    <div class="card-title">All Menu <em>Items</em></div>
+                    <span id="itemCountBadge" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;"></span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Image</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = 'dineelite@admin123';
+        const ADMIN_ROLE = 'ADMIN';
+
+        function checkAccess() {
+            const pw = document.getElementById('gatePassword').value;
+            const role = localStorage.getItem('userRole');
+            const errEl = document.getElementById('gateError');
+
+            if(pw === ADMIN_PASSWORD && role === ADMIN_ROLE) {
+                document.getElementById('gate').style.display = 'none';
+                document.getElementById('adminPage').style.display = 'block';
+                sessionStorage.setItem('adminVerified', 'yes');
+                loadItems();
+                document.getElementById('statUser').textContent = localStorage.getItem('userName') || 'Admin';
+            } else if(pw !== ADMIN_PASSWORD) {
+                errEl.textContent = '✦ Wrong password!';
+                try { new Audio('/sounds/faaa.mp3').play(); } catch(e){}
+                document.getElementById('gatePassword').value = '';
+                setTimeout(() => errEl.textContent = '', 2500);
+            } else {
+                errEl.textContent = '✦ You are not authorized as Admin!';
+                document.getElementById('gatePassword').value = '';
+                setTimeout(() => errEl.textContent = '', 2500);
+            }
+        }
+
+        window.onload = function() {
+            if(sessionStorage.getItem('adminVerified') === 'yes' &&
+               localStorage.getItem('userRole') === ADMIN_ROLE) {
+                document.getElementById('gate').style.display = 'none';
+                document.getElementById('adminPage').style.display = 'block';
+                loadItems();
+                document.getElementById('statUser').textContent = localStorage.getItem('userName') || 'Admin';
+            }
+        };
+
+        let toastTimer;
+        function showToast(msg, icon) {
+            document.getElementById('toastIcon').textContent = icon || '✦';
+            document.getElementById('toastMsg').textContent = msg;
+            const t = document.getElementById('toast');
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function previewImg(url) {
+            const box = document.getElementById('previewBox');
+            const img = document.getElementById('imgPreview');
+            if(url) { img.src = url; box.style.display = 'block'; }
+            else box.style.display = 'none';
+        }
+
+        function loadItems() {
+            fetch('/api/menu')
+                .then(res => res.json())
+                .then(items => {
+                    const cats = [...new Set(items.map(i => i.category))].length;
+                    const avg = items.length ? Math.round(items.reduce((s,i) => s+i.price, 0) / items.length) : 0;
+                    document.getElementById('statItems').textContent = items.length;
+                    document.getElementById('statCats').textContent = cats;
+                    document.getElementById('statAvg').textContent = 'Rs. ' + avg;
+                    document.getElementById('itemCountBadge').textContent = items.length + ' items';
+
+                    const tbody = document.getElementById('itemTable');
+                    if(items.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;">No items yet</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = items.map(item =>
+                        '<tr>' +
+                        '<td style="color:var(--muted)">#' + item.itemId + '</td>' +
+                        '<td>' + (item.imageUrl ? '<img src="' + item.imageUrl + '" class="td-img">' : '🍽') + '</td>' +
+                        '<td><div class="item-name">' + item.itemName + '</div></td>' +
+                        '<td><span class="cat-badge">' + item.category + '</span></td>' +
+                        '<td><span class="price-val">Rs. ' + item.price + '</span></td>' +
+                        '<td><button class="del-btn" onclick="deleteItem(' + item.itemId + ')">✕ Delete</button></td>' +
+                        '</tr>'
+                    ).join('');
+                });
+        }
+
+        function addItem() {
+            const item = {
+                itemName: document.getElementById('itemName').value,
+                description: document.getElementById('description').value,
+                price: document.getElementById('price').value,
+                category: document.getElementById('category').value,
+                isAvailable: true,
+                imageUrl: document.getElementById('imageUrl').value.trim() || null
+            };
+            if(!item.itemName || !item.price) {
+                document.getElementById('msg').className = 'msg-err';
+                document.getElementById('msg').textContent = '✦ Name and price required!';
+                return;
+            }
+            fetch('/api/menu', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item)
+            })
+            .then(res => res.json())
+            .then(() => {
+                document.getElementById('msg').className = 'msg-ok';
+                document.getElementById('msg').textContent = '✦ Item added successfully!';
+                document.getElementById('itemName').value = '';
+                document.getElementById('description').value = '';
+                document.getElementById('price').value = '';
+                document.getElementById('imageUrl').value = '';
+                document.getElementById('previewBox').style.display = 'none';
+                showToast('Item added!', '✅');
+                loadItems();
+            })
+            .catch(() => {
+                document.getElementById('msg').className = 'msg-err';
+                document.getElementById('msg').textContent = '✦ Failed to add item!';
+            });
+        }
+
+        function deleteItem(id) {
+            if(!confirm('Delete item #' + id + '?')) return;
+            fetch('/api/menu/' + id, { method: 'DELETE' })
+                .then(() => { showToast('Item deleted!', '🗑'); loadItems(); })
+                .catch(() => showToast('Delete failed!', '❌'));
+        }
+    </script>
+</body>
+</html>

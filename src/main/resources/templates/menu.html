@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Ordering - Menu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Cormorant+Garamond:wght@300;400;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        /* ── SPLASH SCREEN ── */
+        .splash {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #080808;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 20px;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .splash.hide { opacity: 0; transform: scale(1.05); pointer-events: none; }
+        .splash.gone { display: none; }
+
+        .splash::before {
+            content: '';
+            position: absolute; inset: 0;
+            background:
+                radial-gradient(ellipse 60% 50% at 30% 30%, rgba(201,168,76,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 60% at 70% 70%, rgba(201,168,76,0.05) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .splash-logo {
+            font-size: 64px; line-height: 1;
+            animation: logoIn 0.9s cubic-bezier(0.16,1,0.3,1) 0.2s both;
+            filter: drop-shadow(0 0 24px rgba(201,168,76,0.5));
+        }
+        @keyframes logoIn {
+            from { opacity:0; transform:scale(0.4) rotate(-15deg); }
+            to   { opacity:1; transform:scale(1) rotate(0deg); }
+        }
+
+        .splash-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 52px; font-weight: 400;
+            color: #f0ead6; letter-spacing: 0.1em;
+            animation: fadeUp 0.9s cubic-bezier(0.16,1,0.3,1) 0.5s both;
+        }
+        .splash-title em { font-style: italic; color: #c9a84c; }
+
+        .splash-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #c9a84c, transparent);
+            animation: lineGrow 1s ease 0.9s both;
+        }
+        @keyframes lineGrow { from{width:0;opacity:0;} to{width:280px;opacity:1;} }
+
+        .splash-sub {
+            font-size: 10px; font-weight: 400;
+            letter-spacing: 0.4em; text-transform: uppercase;
+            color: rgba(201,168,76,0.55);
+            animation: fadeUp 0.8s ease 1.2s both;
+        }
+
+        .splash-dots { display: flex; gap: 8px; animation: fadeUp 0.5s ease 1.5s both; }
+        .splash-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: rgba(201,168,76,0.35);
+            animation: dotPulse 0.7s ease infinite alternate;
+        }
+        .splash-dot:nth-child(2) { animation-delay: 0.2s; }
+        .splash-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotPulse {
+            from { background:rgba(201,168,76,0.2); transform:scale(0.7); }
+            to   { background:rgba(201,168,76,1); transform:scale(1.2); }
+        }
+
+        @keyframes fadeUp {
+            from { opacity:0; transform:translateY(20px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        /* ── SCROLL PROGRESS BAR ── */
+        .scroll-bar {
+            position: fixed; top: 0; left: 0; z-index: 500;
+            height: 3px; width: 0%;
+            background: linear-gradient(90deg, #e74c3c, #c9a84c, #e74c3c);
+            background-size: 200% 100%;
+            transition: width 0.1s ease;
+            animation: barShimmer 2s linear infinite;
+        }
+        @keyframes barShimmer { 0%{background-position:0% 0%;} 100%{background-position:200% 0%;} }
+
+        nav {
+            padding: 15px 40px;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            display: flex; align-items: center; gap: 20px;
+            position: relative; z-index: 10;
+        }
+        nav a {
+            color: white; text-decoration: none;
+            font-weight: 600; font-size: 13px;
+            letter-spacing: 0.08em; transition: color 0.3s;
+        }
+        nav a:hover { color: #e74c3c; }
+
+        .cart-wrap { position: relative; display: inline-flex; align-items: center; }
+        .cart-badge {
+            position: absolute; top: -6px; right: -10px;
+            background: #e74c3c; color: white;
+            font-size: 8px; font-weight: 700;
+            width: 16px; height: 16px; border-radius: 50%;
+            display: none; align-items: center; justify-content: center;
+            animation: pop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .cart-badge.show { display: flex; }
+        @keyframes pop { from{transform:scale(0);} to{transform:scale(1);} }
+
+        .content { margin: 40px; position: relative; z-index: 1; }
+
+        .page-header { margin-bottom: 28px; }
+
+        .page-header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 42px; font-weight: 600;
+            color: white; text-shadow: 0 2px 16px rgba(0,0,0,0.6);
+            letter-spacing: 0.04em; margin-bottom: 4px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .page-header h1 em { font-style: italic; color: #ff6b6b; }
+
+        .page-header .subtitle {
+            font-size: 11px; font-weight: 400;
+            letter-spacing: 0.25em; text-transform: uppercase;
+            color: rgba(255,255,255,0.45); margin-bottom: 24px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .page-header .subtitle::before {
+            content: ''; width: 20px; height: 1px;
+            background: rgba(231,76,60,0.6);
+        }
+
+        .section-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+        .section-head h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 28px; font-weight: 600;
+            color: white; letter-spacing: 0.06em; white-space: nowrap;
+        }
+        .section-head::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, rgba(231,76,60,0.4), transparent);
+        }
+
+        .search-wrap { position: relative; max-width: 480px; margin-bottom: 16px; }
+        .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; opacity: 0.5; pointer-events: none; }
+        #searchInput {
+            width: 100%; padding: 12px 16px 12px 40px;
+            background: rgba(255,255,255,0.08); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.15); border-radius: 6px;
+            color: white; font-family: 'Montserrat', sans-serif;
+            font-size: 13px; font-weight: 300; letter-spacing: 0.04em;
+            outline: none; transition: all 0.3s;
+        }
+        #searchInput::placeholder { color: rgba(255,255,255,0.25); font-size: 12px; }
+        #searchInput:focus { border-color: rgba(231,76,60,0.5); background: rgba(255,255,255,0.12); box-shadow: 0 0 0 3px rgba(231,76,60,0.1); }
+
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .filter-btn { padding: 6px 16px; background: rgba(255,255,255,0.08); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; color: rgba(255,255,255,0.65); font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: all 0.25s; }
+        .filter-btn:hover { border-color: rgba(231,76,60,0.5); color: white; }
+        .filter-btn.active { background: #e74c3c; border-color: #e74c3c; color: white; box-shadow: 0 4px 14px rgba(231,76,60,0.35); }
+
+        .results-info { font-size: 10px; font-weight: 400; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 20px; }
+        .results-info span { color: #ff6b6b; font-weight: 600; }
+
+        .menu-grid { display: flex; flex-wrap: wrap; gap: 22px; }
+
+        .card { background: rgba(255,255,255,0.12); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; width: 250px; color: white; overflow: hidden; transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s; animation: cardIn 0.5s cubic-bezier(0.16,1,0.3,1) both; position: relative; }
+        .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,0.55), 0 0 0 1px rgba(231,76,60,0.3); border-color: rgba(231,76,60,0.3); }
+        @keyframes cardIn { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+
+        .card-tag { position: absolute; top: 10px; left: 10px; z-index: 2; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 3px 10px; font-size: 8px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.85); }
+
+        .card-img-wrap { position: relative; overflow: hidden; }
+        .card-img-wrap::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 55%, rgba(0,0,0,0.5) 100%); pointer-events: none; }
+
+        .card img { width: 100%; height: 160px; object-fit: cover; display: block; transition: transform 0.5s ease; }
+        .card:hover img { transform: scale(1.05); }
+
+        .card-body { padding: 14px 15px 15px; }
+        .card h3 { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 600; color: white; margin: 0 0 4px; letter-spacing: 0.02em; line-height: 1.3; }
+        .category { font-size: 10px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.45); margin-bottom: 5px; }
+        .desc { font-size: 11px; font-weight: 300; color: rgba(255,255,255,0.55); line-height: 1.5; margin-bottom: 12px; letter-spacing: 0.02em; }
+
+        .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .price { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 600; color: #ff6b6b; letter-spacing: 0.02em; }
+        .price small { font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 500; opacity: 0.8; vertical-align: baseline; }
+
+        .card-actions { display: flex; align-items: center; gap: 6px; }
+        .qty-wrap { display: flex; align-items: center; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; overflow: hidden; }
+        .qty-btn { width: 26px; height: 30px; background: rgba(255,255,255,0.08); border: none; color: white; font-size: 15px; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; font-family: 'Montserrat', sans-serif; }
+        .qty-btn:hover { background: rgba(231,76,60,0.3); }
+        .qty-num { width: 28px; height: 30px; background: rgba(0,0,0,0.25); color: white; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; font-family: 'Montserrat', sans-serif; border-left: 1px solid rgba(255,255,255,0.15); border-right: 1px solid rgba(255,255,255,0.15); user-select: none; }
+
+        .add-btn { height: 30px; padding: 0 12px; background: #e74c3c; color: white; border: none; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; cursor: pointer; transition: all 0.3s; white-space: nowrap; position: relative; overflow: hidden; }
+        .add-btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent); transition: left 0.4s; }
+        .add-btn:hover { background: #c0392b; box-shadow: 0 4px 12px rgba(231,76,60,0.4); transform: translateY(-1px); }
+        .add-btn:hover::before { left: 110%; }
+        .add-btn:active { transform: translateY(0); }
+        .add-btn.added { background: #27ae60; }
+
+        .toast { position: fixed; bottom: 28px; right: 28px; z-index: 999; background: rgba(10,6,6,0.92); backdrop-filter: blur(14px); border: 1px solid rgba(231,76,60,0.3); border-radius: 8px; padding: 13px 18px; display: flex; align-items: center; gap: 10px; transform: translateY(80px); opacity: 0; transition: all 0.4s cubic-bezier(0.16,1,0.3,1); box-shadow: 0 8px 28px rgba(0,0,0,0.5); max-width: 280px; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-icon { font-size: 18px; }
+        .toast-msg { font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: white; }
+        .toast-msg strong { color: #ff6b6b; }
+
+        .empty { color: rgba(255,255,255,0.5); font-size: 13px; letter-spacing: 0.05em; padding: 40px 0; text-align: center; width: 100%; }
+        .empty-icon { font-size: 40px; display: block; margin-bottom: 12px; opacity: 0.4; }
+    </style>
+</head>
+<body>
+
+    <!-- SPLASH -->
+    <div class="splash" id="splash">
+        <div class="splash-logo">👑</div>
+        <div class="splash-title">Dine<em>Elite</em></div>
+        <div class="splash-line"></div>
+        <div class="splash-sub">Luxury at Your Door</div>
+        <div class="splash-dots">
+            <div class="splash-dot"></div>
+            <div class="splash-dot"></div>
+            <div class="splash-dot"></div>
+        </div>
+    </div>
+
+    <!-- SCROLL BAR -->
+    <div class="scroll-bar" id="scrollBar"></div>
+
+    <!-- VIDEO BG -->
+    <div style="position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; overflow:hidden;">
+        <video autoplay muted loop playsinline style="width:100%; height:100%; object-fit:cover;">
+            <source th:src="@{/videos/bg-video.mp4}" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- OVERLAY -->
+    <div style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); z-index:0;"></div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast">
+        <span class="toast-icon">🛒</span>
+        <div class="toast-msg" id="toastMsg">Added!</div>
+    </div>
+
+    <!-- NAV -->
+    <nav>
+        <a href="/menu">🍔 Menu</a>
+        <a href="/cart" class="cart-wrap">
+            🛒 Cart
+            <span class="cart-badge" id="cartBadge">0</span>
+        </a>
+        <a href="/orders">📦 My Orders</a>
+        <a href="/track">🛵 Track</a>
+        <a href="/offers">🎁 Offers</a>
+        <a href="/admin">⚙️ Admin</a>
+        <a href="/register">📝 Register</a>
+        <a href="/login">🔐 Login</a>
+    </nav>
+
+    <div class="content">
+        <div class="page-header">
+            <h1>🍔 Online <em>Food</em> Ordering</h1>
+            <p class="subtitle">Crafted with passion, delivered with excellence</p>
+        </div>
+
+        <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search dishes, cuisines..."/>
+        </div>
+
+        <div class="filters" id="filterBtns">
+            <button class="filter-btn active" data-cat="all">✦ All</button>
+        </div>
+
+        <div class="results-info" id="resultsInfo"></div>
+
+        <div class="section-head"><h2>Our Menu</h2></div>
+
+        <div class="menu-grid" id="menuGrid">
+            <p style="color:rgba(255,255,255,0.5); font-size:13px;">Loading...</p>
+        </div>
+    </div>
+
+    <script>
+        /* ── SPLASH ── */
+        setTimeout(function() {
+            const splash = document.getElementById('splash');
+            splash.classList.add('hide');
+            setTimeout(function() { splash.classList.add('gone'); }, 850);
+        }, 2800);
+
+        /* ── SCROLL PROGRESS ── */
+        window.addEventListener('scroll', function() {
+            const pct = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+            document.getElementById('scrollBar').style.width = pct + '%';
+        });
+
+        let allItems = [];
+        let activeCategory = 'all';
+        let searchQuery = '';
+        let quantities = {};
+
+        function updateCartBadge() {
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const total = cart.reduce((s, i) => s + (i.qty || 1), 0);
+            const badge = document.getElementById('cartBadge');
+            if (total > 0) { badge.textContent = total > 99 ? '99+' : total; badge.classList.add('show'); }
+            else badge.classList.remove('show');
+        }
+
+        let toastTimer;
+        function showToast(name) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerHTML = '<strong>' + name + '</strong> added to cart!';
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        fetch('/api/menu')
+            .then(res => res.json())
+            .then(items => {
+                allItems = items;
+                buildFilters(items);
+                renderGrid(items);
+                updateCartBadge();
+            })
+            .catch(() => {
+                document.getElementById('menuGrid').innerHTML =
+                    '<div class="empty"><span class="empty-icon">⚠️</span>Could not load menu.</div>';
+            });
+
+        function buildFilters(items) {
+            const cats = [...new Set(items.map(i => i.category).filter(Boolean))];
+            const wrap = document.getElementById('filterBtns');
+            cats.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn';
+                btn.dataset.cat = cat;
+                btn.textContent = cat;
+                btn.onclick = () => setCategory(cat);
+                wrap.appendChild(btn);
+            });
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.filter-btn').forEach(b =>
+                b.classList.toggle('active', b.dataset.cat === cat));
+            applyFilters();
+        }
+
+        document.getElementById('searchInput').addEventListener('input', function() {
+            searchQuery = this.value.toLowerCase().trim();
+            applyFilters();
+        });
+
+        function applyFilters() {
+            let filtered = allItems;
+            if (activeCategory !== 'all')
+                filtered = filtered.filter(i => i.category === activeCategory);
+            if (searchQuery)
+                filtered = filtered.filter(i =>
+                    i.itemName.toLowerCase().includes(searchQuery) ||
+                    (i.description || '').toLowerCase().includes(searchQuery) ||
+                    (i.category || '').toLowerCase().includes(searchQuery));
+            renderGrid(filtered);
+        }
+
+        function renderGrid(items) {
+            const grid = document.getElementById('menuGrid');
+            const info = document.getElementById('resultsInfo');
+            info.innerHTML = 'Showing <span>' + items.length + '</span> item' + (items.length !== 1 ? 's' : '');
+
+            if (items.length === 0) {
+                grid.innerHTML = '<div class="empty"><span class="empty-icon">🍽</span>No dishes found.</div>';
+                return;
+            }
+
+            grid.innerHTML = items.map(function(item, idx) {
+                const qty = quantities[item.itemId] || 1;
+                return '<div class="card" style="animation-delay:' + (idx * 0.06) + 's">' +
+                    '<div class="card-tag">' + (item.category || 'Special') + '</div>' +
+                    '<div class="card-img-wrap">' +
+                    '<img src="' + item.imageUrl + '" alt="' + item.itemName + '" onerror="this.parentElement.style.display=\'none\'"/>' +
+                    '</div>' +
+                    '<div class="card-body">' +
+                    '<h3>' + item.itemName + '</h3>' +
+                    '<p class="category">' + (item.category || '') + '</p>' +
+                    '<p class="desc">' + (item.description || 'A signature dish crafted with love') + '</p>' +
+                    '<div class="card-footer">' +
+                    '<div class="price"><small>Rs. </small>' + item.price + '</div>' +
+                    '<div class="card-actions">' +
+                    '<div class="qty-wrap">' +
+                    '<button class="qty-btn" onclick="changeQty(' + item.itemId + ',-1)">−</button>' +
+                    '<div class="qty-num" id="qty-' + item.itemId + '">' + qty + '</div>' +
+                    '<button class="qty-btn" onclick="changeQty(' + item.itemId + ',1)">+</button>' +
+                    '</div>' +
+                    '<button class="add-btn" id="addbtn-' + item.itemId + '" onclick="addToCart(' + item.itemId + ',\'' + item.itemName.replace(/'/g, "\\'") + '\',' + item.price + ')">' +
+                    'Add 🛒</button>' +
+                    '</div></div></div></div>';
+            }).join('');
+        }
+
+        function changeQty(id, delta) {
+            quantities[id] = Math.max(1, Math.min(99, (quantities[id] || 1) + delta));
+            const el = document.getElementById('qty-' + id);
+            if (el) el.textContent = quantities[id];
+        }
+
+        function addToCart(id, name, price) {
+            const qty = quantities[id] || 1;
+            let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const existing = cart.find(i => i.id === id);
+            if (existing) existing.qty = (existing.qty || 1) + qty;
+            else cart.push({ id, name, price, qty });
+            localStorage.setItem('cart', JSON.stringify(cart));
+
+            const btn = document.getElementById('addbtn-' + id);
+            if (btn) {
+                btn.classList.add('added');
+                btn.textContent = '✓ Added';
+                setTimeout(() => { btn.classList.remove('added'); btn.textContent = 'Add 🛒'; }, 1500);
+            }
+            updateCartBadge();
+            showToast(name);
+        }
+
+        updateCartBadge();
+    </script>
+</body>
+</html>
